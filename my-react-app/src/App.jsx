@@ -13,6 +13,8 @@ import LoadingSpinner from './components/LoadingSpinner';
 
 // Pages
 import Dashboard from './pages/Dashboard';
+import DataExplorer from './pages/DataExplorer';
+
 import DataUpload from './pages/DataUpload';
 import DataPreparation from './pages/DataPreparation';
 import ModelTraining from './pages/ModelTraining';
@@ -212,7 +214,12 @@ function App() {
                     path="/prepare/:sessionId" 
                     element={<DataPreparation />} 
                   />
+                  <Route path="/explorer" element={<DataExplorer />} />
+<Route path="/explorer/:sessionId" element={<DataExplorer />} />
+
                   <Route 
+
+                  
                     path="/train/:sessionId" 
                     element={<ModelTraining />} 
                   />

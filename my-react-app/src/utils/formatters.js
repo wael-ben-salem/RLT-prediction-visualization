@@ -82,6 +82,30 @@ export const formatPercentage = (value) => {
   return `${(value * 100).toFixed(2)}%`;
 };
 
+  // Ajouter des fonctions utilitaires
+export const formatFileSize = (bytes) => {
+  if (bytes === 0) return '0 Bytes';
+  
+  const k = 1024;
+  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+};
+
+export const getFileIcon = (fileName) => {
+  if (fileName.endsWith('.png') || fileName.endsWith('.jpg') || fileName.endsWith('.jpeg')) {
+    return 'image';
+  } else if (fileName.endsWith('.json')) {
+    return 'json';
+  } else if (fileName.endsWith('.csv')) {
+    return 'table';
+  } else if (fileName.endsWith('.pkl')) {
+    return 'model';
+  }
+  return 'file';
+};
+
 export const formatEventData = (event) => {
   switch (event.type) {
     case 'NODE_INIT':
@@ -141,5 +165,6 @@ export const formatEventData = (event) => {
         icon: '❓',
       };
   }
+
 
 };

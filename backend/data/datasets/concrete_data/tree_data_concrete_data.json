@@ -1,0 +1,181 @@
+{
+  "nodes": [
+    {
+      "id": "root_0",
+      "type": "rltNode",
+      "data": {
+        "isLeaf": false,
+        "label": "Cement (component 1)(kg in a m^3 mixture) \u2264 0.5",
+        "splitFeature": "Cement (component 1)(kg in a m^3 mixture)",
+        "samples": 100,
+        "pilotData": [
+          {
+            "feature": "Cement (component 1)(kg in a m^3 mixture)",
+            "importance": 0.5
+          },
+          {
+            "feature": "Blast Furnace Slag (component 2)(kg in a m^3 mixture)",
+            "importance": 0.4
+          },
+          {
+            "feature": "Fly Ash (component 3)(kg in a m^3 mixture)",
+            "importance": 0.3
+          },
+          {
+            "feature": "Water  (component 4)(kg in a m^3 mixture)",
+            "importance": 0.19999999999999996
+          },
+          {
+            "feature": "Superplasticizer (component 5)(kg in a m^3 mixture)",
+            "importance": 0.09999999999999998
+          }
+        ],
+        "mutedVars": [],
+        "threshold": 0.5
+      },
+      "position": {
+        "x": 400,
+        "y": 50
+      }
+    },
+    {
+      "id": "node_1",
+      "type": "rltNode",
+      "data": {
+        "isLeaf": true,
+        "label": "Pred: 0.75",
+        "splitFeature": "",
+        "samples": 60,
+        "pilotData": [],
+        "mutedVars": [],
+        "value": 0.75
+      },
+      "position": {
+        "x": 200,
+        "y": 150
+      }
+    },
+    {
+      "id": "node_2",
+      "type": "rltNode",
+      "data": {
+        "isLeaf": false,
+        "label": "Blast Furnace Slag (component 2)(kg in a m^3 mixture) \u2264 1.2",
+        "splitFeature": "Blast Furnace Slag (component 2)(kg in a m^3 mixture)",
+        "samples": 40,
+        "pilotData": [
+          {
+            "feature": "Blast Furnace Slag (component 2)(kg in a m^3 mixture)",
+            "importance": 0.30000000000000004
+          },
+          {
+            "feature": "Fly Ash (component 3)(kg in a m^3 mixture)",
+            "importance": 0.2
+          },
+          {
+            "feature": "Water  (component 4)(kg in a m^3 mixture)",
+            "importance": 0.09999999999999998
+          },
+          {
+            "feature": "Superplasticizer (component 5)(kg in a m^3 mixture)",
+            "importance": 0.0
+          },
+          {
+            "feature": "Coarse Aggregate  (component 6)(kg in a m^3 mixture)",
+            "importance": -0.09999999999999998
+          }
+        ],
+        "mutedVars": [
+          "Feature_3",
+          "Feature_4"
+        ],
+        "threshold": 1.2
+      },
+      "position": {
+        "x": 600,
+        "y": 150
+      }
+    },
+    {
+      "id": "leaf_3",
+      "type": "rltNode",
+      "data": {
+        "isLeaf": true,
+        "label": "Pred: 0.35",
+        "splitFeature": "",
+        "samples": 25,
+        "pilotData": [],
+        "mutedVars": [],
+        "value": 0.35
+      },
+      "position": {
+        "x": 500,
+        "y": 250
+      }
+    },
+    {
+      "id": "leaf_4",
+      "type": "rltNode",
+      "data": {
+        "isLeaf": true,
+        "label": "Pred: 0.85",
+        "splitFeature": "",
+        "samples": 15,
+        "pilotData": [],
+        "mutedVars": [],
+        "value": 0.85
+      },
+      "position": {
+        "x": 700,
+        "y": 250
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "eroot_0-node_1",
+      "source": "root_0",
+      "target": "node_1",
+      "label": "True",
+      "type": "smoothstep",
+      "animated": true
+    },
+    {
+      "id": "eroot_0-node_2",
+      "source": "root_0",
+      "target": "node_2",
+      "label": "False",
+      "type": "smoothstep",
+      "animated": true
+    },
+    {
+      "id": "enode_2-leaf_3",
+      "source": "node_2",
+      "target": "leaf_3",
+      "label": "True",
+      "type": "smoothstep",
+      "animated": true
+    },
+    {
+      "id": "enode_2-leaf_4",
+      "source": "node_2",
+      "target": "leaf_4",
+      "label": "False",
+      "type": "smoothstep",
+      "animated": true
+    }
+  ],
+  "feature_names": [
+    "Cement (component 1)(kg in a m^3 mixture)",
+    "Blast Furnace Slag (component 2)(kg in a m^3 mixture)",
+    "Fly Ash (component 3)(kg in a m^3 mixture)",
+    "Water  (component 4)(kg in a m^3 mixture)",
+    "Superplasticizer (component 5)(kg in a m^3 mixture)",
+    "Coarse Aggregate  (component 6)(kg in a m^3 mixture)",
+    "Age (day)",
+    "Concrete compressive strength(MPa, megapascals) "
+  ],
+  "tree_count": 1,
+  "extracted_at": "2025-12-17T19:33:01.453301",
+  "is_example": true
+}

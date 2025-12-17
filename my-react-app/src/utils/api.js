@@ -164,6 +164,66 @@ export const uploadDataset = async (file) => {
 
   return response.data;
 };
+export const getDatasetFiles = async (sessionId, datasetName) => {
+  try {
+    const response = await api.get(`/api/datasets/${sessionId}/${datasetName}/files`);
+    return response.data;
+  } catch (error) {
+    console.error(`Error getting dataset files for ${datasetName}:`, error);
+    throw error;
+  }
+};
+
+
+
+export const buildDatasetFilePaths = (datasetName) => {
+  return {
+    trainingHistory: `${datasetName}/training_history_${datasetName}.json`,
+    treeData: `${datasetName}/tree_data_${datasetName}.json`,
+    importance: `${datasetName}/feature_importance_${datasetName}.json`,
+    config: `${datasetName}/config_${datasetName}.json`
+  };
+};
+
+// Fonction pour charger toutes les données d'un dataset
+export const loadDatasetData = async (sessionId, datasetName) => {
+  try {
+    console.log(`Loading dataset data for: ${datasetName}`);
+    
+    // Construire les chemins de fichiers
+    const historyPath = `${datasetName}/training_history_${datasetName}.json`;
+    const treePath = `${datasetName}/tree_data_${datasetName}.json`;
+    
+    console.log(`History path: ${historyPath}`);
+    console.log(`Tree data path: ${treePath}`);
+    
+    // Charger les données avec les chemins personnalisés
+    const [historyResponse, treeResponse] = await Promise.all([
+      getRLTHistory(sessionId, historyPath).catch(err => {
+        console.log(`Failed with custom path ${historyPath}:`, err.message);
+        // Essayer sans le chemin personnalisé
+        return getRLTHistory(sessionId);
+      }),
+      getRLTTreeData(sessionId, treePath).catch(err => {
+        console.log(`Failed with custom path ${treePath}:`, err.message);
+        // Essayer sans le chemin personnalisé
+        return getRLTTreeData(sessionId);
+      })
+    ]);
+    
+    return {
+      history: historyResponse.history || historyResponse,
+      treeData: treeResponse.tree_data || treeResponse,
+      datasetName,
+      success: true
+    };
+    
+  } catch (error) {
+    console.error(`Error loading dataset data for ${datasetName}:`, error);
+    throw error;
+  }
+};
+
 
 export const getDatasetPreview = async (sessionId, limit = 10) => {
   try {
@@ -206,10 +266,18 @@ export const listSessions = async () => {
 
 export const getModels = async (sessionId) => {
   try {
+    // URL CORRECTE
     const response = await api.get(`/api/models/${sessionId}`);
     return response.data;
   } catch (error) {
     console.error(`Error getting models for ${sessionId}:`, error);
+    
+    // Si 404, retourner un objet vide au lieu de throw
+    if (error.response && error.response.status === 404) {
+      console.warn(`Session ${sessionId} non trouvée pour les modèles`);
+      return { models: [], total_models: 0 };
+    }
+    
     throw error;
   }
 };
@@ -238,13 +306,96 @@ export const getModelHistory = async (sessionId, modelId) => {
   const response = await api.get(`/api/model-history/${sessionId}/${modelId}`);
   return response.data;
 };
+// Récupérer les données d'arbre
+
+ // Récupérer les données d'arbre
+export const getTreeData = async (sessionId) => {
+  const response = await fetch(`${API_BASE}/api/tree-data/${sessionId}`);
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.detail || 'Failed to fetch tree data');
+  }
+
+  return response.json();
+};
 
 // VISUALISATIONS
-
 export const getVisualizations = async (sessionId) => {
-  const response = await api.get(`/api/visualizations/${sessionId}`);
-  return response.data;
+  try {
+    // URL CORRECTE - utilisez le bon endpoint
+    const response = await api.get(`/api/visualizations/${sessionId}`);
+    
+    if (response.data && response.data.visualizations) {
+      // S'assurer que les URLs sont correctes
+      const visualizations = response.data.visualizations.map(viz => {
+        // Si l'URL est déjà complète, la laisser
+        if (viz.url && viz.url.startsWith('http')) {
+          return viz;
+        }
+        
+        // Sinon, construire l'URL complète
+        const filename = viz.name || (viz.path ? viz.path.split('/').pop() : '');
+        return {
+          ...viz,
+          url: `${API_BASE}/api/visualization-file/${filename}`,
+          id: viz.name || Math.random().toString(36).substr(2, 9)
+        };
+      });
+      
+      return {
+        ...response.data,
+        visualizations
+      };
+    }
+    
+    return response.data;
+    
+  } catch (error) {
+    console.error('Erreur API getVisualizations:', error);
+    // Si c'est une erreur 404, retourner un tableau vide au lieu de throw
+    if (error.response && error.response.status === 404) {
+      console.warn(`Session ${sessionId} non trouvée pour les visualisations`);
+      return { visualizations: [], count: 0 };
+    }
+    throw error;
+  }
 };
+
+export const getVisualizationFile = async (filename) => {
+  const response = await fetch(`${API_BASE}/api/visualization-file/${filename}`);
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.detail || 'Failed to fetch visualization file');
+  }
+
+  return response.blob();
+};
+
+export const getDataStructure = async () => {
+  const response = await fetch(`${API_BASE}/api/data-structure`);
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.detail || 'Failed to fetch data structure');
+  }
+
+  return response.json();
+};
+const buildImageUrl = (filename) => {
+  // Si c'est déjà une URL complète, la retourner telle quelle
+  if (filename.startsWith('http')) {
+    return filename;
+  }
+  
+  // Sinon, construire l'URL relative
+  const baseUrl = API_BASE.replace(/\/$/, ''); // Retirer le slash final si présent
+  const cleanFilename = filename.replace(/^\//, ''); // Retirer le slash initial si présent
+  
+  return `${baseUrl}/api/visualization-file/${cleanFilename}`;
+};
+
 
 // TÉLÉCHARGEMENT DE MODÈLE
 
@@ -297,6 +448,7 @@ export const getAllSessions = async () => {
   ];
 };
 
+
 // Exporter les résultats au format CSV
 export const exportResultsToCSV = async (sessionId, format = 'csv') => {
   const response = await api.get(`/api/export-results/${sessionId}?format=${format}`, {
@@ -314,6 +466,113 @@ export const exportResultsToCSV = async (sessionId, format = 'csv') => {
   return { success: true };
 };
 
+
+// Dans utils/api.js, ajoutez ces fonctions :
+
+// Générer toutes les visualisations
+export const generateAllVisualizations = async (sessionId) => {
+  try {
+    const response = await api.post(`/api/generate-all-visualizations/${sessionId}`);
+    return response.data;
+  } catch (error) {
+    console.error(`Error generating visualizations for ${sessionId}:`, error);
+    throw error;
+  }
+};
+
+// Obtenir les types de visualisations disponibles
+export const getVisualizationTypes = async (sessionId) => {
+  try {
+    const response = await api.get(`/api/visualization-types/${sessionId}`);
+    return response.data;
+  } catch (error) {
+    console.error(`Error getting visualization types for ${sessionId}:`, error);
+    throw error;
+  }
+};
+
+// Générer des visualisations comparatives
+export const generateComparisonVisualizations = async (sessionId) => {
+  try {
+    const response = await api.post(`/api/generate-comparison-visualizations/${sessionId}`);
+    return response.data;
+  } catch (error) {
+    console.error(`Error generating comparison visualizations for ${sessionId}:`, error);
+    throw error;
+  }
+};
+
+// Forcer la génération de visualisations pour un modèle spécifique
+export const forceGenerateVisualizations = async (sessionId, modelId) => {
+  try {
+    const response = await api.post(`/api/force-generate-visualizations/${sessionId}/${modelId}`);
+    return response.data;
+  } catch (error) {
+    console.error(`Error forcing visualization generation for ${modelId}:`, error);
+    throw error;
+  }
+};
+
+// Obtenir l'historique RLT complet
+export const getRLTHistory = async (sessionId, filePath = null) => {
+  try {
+    const params = filePath ? { file_path: filePath } : {};
+    const response = await api.get(`/api/rlt-history/${sessionId}`, { params });
+    return response.data;
+  } catch (error) {
+    console.error(`Error getting RLT history for ${sessionId}:`, error);
+    throw error;
+  }
+};
+
+
+// Obtenir les données d'arbre RLT
+export const getRLTTreeData = async (sessionId, filePath = null) => {
+  try {
+    const params = filePath ? { file_path: filePath } : {};
+    const response = await api.get(`/api/rlt-tree-data/${sessionId}`, { params });
+    return response.data;
+  } catch (error) {
+    console.error(`Error getting RLT tree data for ${sessionId}:`, error);
+    throw error;
+  }
+};
+
+
+
+export const getAvailableDatasets = async (sessionId) => {
+  try {
+    const response = await api.get(`/api/datasets/${sessionId}`);
+    return response.data;
+  } catch (error) {
+    console.error(`Error getting datasets for ${sessionId}:`, error);
+    throw error;
+  }
+};
+
+
+
+// Obtenir la configuration RLT
+export const getRLTConfig = async (sessionId) => {
+  try {
+    const response = await api.get(`/api/rlt-config/${sessionId}`);
+    return response.data;
+  } catch (error) {
+    console.error(`Error getting RLT config for ${sessionId}:`, error);
+    throw error;
+  }
+};
+
+// Debug du modèle RLT
+export const debugRLTModel = async (sessionId) => {
+  try {
+    const response = await api.get(`/api/debug-rlt/${sessionId}`);
+    return response.data;
+  } catch (error) {
+    console.error(`Error debugging RLT model for ${sessionId}:`, error);
+    throw error;
+  }
+};
 // Tester les prédictions avec un modèle
 export const testPredictions = async (sessionId, modelId, testData) => {
   const response = await api.post(`/api/test-predictions/${sessionId}/${modelId}`, testData);

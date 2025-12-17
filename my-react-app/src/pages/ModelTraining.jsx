@@ -58,6 +58,7 @@ import {
 } from '@mui/icons-material';
 import { trainRLT, trainBenchmark, getModelHistory, getSessionInfo } from '../utils/api';
 import TrainingPlayer from '../components/TrainingPlayer';
+
 import LoadingSpinner from '../components/LoadingSpinner';
 import ErrorAlert from '../components/ErrorAlert';
 import { 
@@ -601,6 +602,92 @@ const ModelTraining = () => {
               </Alert>
 
               <Grid container spacing={3}>
+                // Ajouter cette section après l'entraînement dans ModelTraining.jsx
+{trainingResult && (
+  <Paper sx={{ p: 3, mt: 3 }}>
+    <Typography variant="h6" gutterBottom>
+      Training Results & Files Generated
+    </Typography>
+    
+    <Grid container spacing={2}>
+      <Grid item xs={12} md={6}>
+        <Card variant="outlined">
+          <CardContent>
+            <Typography variant="subtitle2" gutterBottom>
+              Generated Files
+            </Typography>
+            <List dense>
+              <ListItem>
+                <ListItemIcon>
+                  <CodeIcon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText 
+                  primary="Model File" 
+                  secondary={trainingResult.base_models_folder ? `Saved in: ${trainingResult.base_models_folder}` : 'Model saved'} 
+                />
+              </ListItem>
+              {trainingResult.history_files?.training && (
+                <ListItem>
+                  <ListItemIcon>
+                    <HistoryIcon fontSize="small" />
+                  </ListItemIcon>
+                  <ListItemText 
+                    primary="Training History" 
+                    secondary={`File: ${trainingResult.history_files.training}`} 
+                  />
+                </ListItem>
+              )}
+              {trainingResult.history_files?.tree && (
+                <ListItem>
+                  <ListItemIcon>
+                    <AccountTreeIcon fontSize="small" />
+                  </ListItemIcon>
+                  <ListItemText 
+                    primary="Tree Data" 
+                    secondary={`File: ${trainingResult.history_files.tree}`} 
+                  />
+                </ListItem>
+              )}
+            </List>
+          </CardContent>
+        </Card>
+      </Grid>
+      
+      <Grid item xs={12} md={6}>
+        <Card variant="outlined">
+          <CardContent>
+            <Typography variant="subtitle2" gutterBottom>
+              Quick Actions
+            </Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Button
+                variant="outlined"
+                startIcon={<VisibilityIcon />}
+                onClick={() => navigate(`/visualize/${sessionId}`)}
+              >
+                View Visualizations
+              </Button>
+              <Button
+                variant="outlined"
+                startIcon={<FolderIcon />}
+                onClick={() => navigate(`/explorer/${sessionId}`)}
+              >
+                Explore Files
+              </Button>
+              <Button
+                variant="outlined"
+                startIcon={<CompareArrowsIcon />}
+                onClick={() => navigate(`/compare/${sessionId}`)}
+              >
+                Compare Models
+              </Button>
+            </Box>
+          </CardContent>
+        </Card>
+      </Grid>
+    </Grid>
+  </Paper>
+)}
                 <Grid item xs={12} md={6}>
                   <Card>
                     <CardContent>
