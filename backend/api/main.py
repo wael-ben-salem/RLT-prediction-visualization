@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse, FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from typing import Dict, Any, List, Optional
 from decimal import Decimal
+import math
 
 import pandas as pd
 import numpy as np
@@ -1466,37 +1467,22 @@ async def get_session_info(session_id: str):
     
     return JSONResponse(content=jsonable_encoder(info))
 
-@app.get("/api/dataset-preview/{session_id}")
-async def get_dataset_preview(session_id: str, limit: int = 10):
-    """Obtenir un aperçu du dataset"""
-    if session_id not in sessions:
-        raise HTTPException(404, "Session non trouvée")
-    
-    session = sessions[session_id]
-    
-    if "dataframe" not in session or not session["dataframe"]:
-        raise HTTPException(404, "Dataset non chargé")
-    
-    df = pd.DataFrame(session["dataframe"])
-    
-    # Sélectionner les premières lignes
-    preview = df.head(limit)
-    
-    # Convertir en format sérialisable
-    preview_data = preview.to_dict('records')
-    
-    # Informations supplémentaires
-    preview_info = {
-        "rows": len(preview),
-        "columns": preview.columns.tolist(),
-        "data": preview_data,
-        "total_rows": len(df),
-        "total_columns": len(df.columns),
-        "column_types": {col: str(dtype) for col, dtype in df.dtypes.items()},
-        "dataset_cleaned": session.get("cleaned_path", "")
-    }
-    
-    return JSONResponse(content=jsonable_encoder(preview_info))
+
+
+
+def sanitize_json(obj):
+    if isinstance(obj, float):
+        if math.isnan(obj) or math.isinf(obj):
+            return None
+        return obj
+    elif isinstance(obj, dict):
+        return {k: sanitize_json(v) for k, v in obj.items()}
+    elif isinstance(obj, list):
+        return [sanitize_json(v) for v in obj]
+    else:
+        return obj
+    import math
+
 
 @app.delete("/api/session/{session_id}")
 async def delete_session(session_id: str):
@@ -4217,6 +4203,54 @@ async def get_available_visualization_types(session_id: str):
     }
     
     return JSONResponse(content=jsonable_encoder(response_data))
+@app.get("/api/dataset-preview/{session_id}")
+async def get_dataset_preview(session_id: str, limit: int = 10):
+    """Récupérer un aperçu du dataset"""
+    if session_id not in sessions:
+        raise HTTPException(404, "Session non trouvée")
+    
+    session = sessions[session_id]
+    
+    try:
+        # Vérifier si le dataframe existe dans la session
+        if "dataframe" not in session or not session["dataframe"]:
+            # Essayer de charger depuis le fichier
+            dataset_path = session.get("cleaned_path") or session.get("dataset_path")
+            if dataset_path and os.path.exists(dataset_path):
+                if dataset_path.endswith('.csv'):
+                    df = pd.read_csv(dataset_path, nrows=limit)
+                else:
+                    raise HTTPException(400, "Format de fichier non supporté pour l'aperçu")
+                
+                # Mettre à jour la session avec les données chargées
+                sessions[session_id]["dataframe"] = df.to_dict('records')
+            else:
+                raise HTTPException(404, "Aucune donnée disponible pour cette session")
+        else:
+            # Utiliser les données déjà en mémoire
+            df = pd.DataFrame(session["dataframe"])
+        
+        # Limiter le nombre de lignes
+        if len(df) > limit:
+            df_preview = df.head(limit)
+        else:
+            df_preview = df
+        
+        # Convertir en format sérialisable
+        preview_data = {
+            "columns": df.columns.tolist(),
+            "rows": df_preview.to_dict('records'),
+            "total_rows": len(df),
+            "preview_rows": len(df_preview),
+            "dtypes": {col: str(dtype) for col, dtype in df.dtypes.items()}
+        }
+        
+        return JSONResponse(content=jsonable_encoder(preview_data))
+        
+    except Exception as e:
+        error_detail = traceback.format_exc()
+        print(f"Dataset preview error: {error_detail}")
+        raise HTTPException(500, f"Erreur lors de la récupération de l'aperçu: {str(e)}")
 
 def generate_mock_history():
     """Génère un historique simulé pour le frontend"""
